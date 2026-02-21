@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>HYROX 12-Week Tracker</title>
+<style>
+  :root {
+    --navy: #0A2342;
+    --orange: #E8520A;
+    --green: #1E8449;
+    --red: #C0392B;
+    --steel: #2B5278;
+    --purple: #6C3483;
+    --teal: #117A65;
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --text: #1a1a2e;
+    --subtext: #5D6D7E;
+    --border: #e0e6ed;
+    --complete-bg: #eafaf1;
+    --complete-border: #1E8449;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --text: #e6edf3;
+      --subtext: #8b949e;
+      --border: #30363d;
+      --complete-bg: #0d2818;
+      --complete-border: #238636;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* HEADER */
+  .header { background: var(--navy); color: white; padding: 16px; text-align: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+  .header h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.5px; }
+  .header p { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+
+  /* PROGRESS BAR */
+  .progress-wrap { background: var(--card); border-bottom: 1px solid var(--border); padding: 10px 16px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--subtext); margin-bottom: 6px; }
+  .progress-bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--orange), var(--green)); border-radius: 4px; transition: width 0.4s ease; }
+
+  /* TABS */
+  .tabs { display: flex; overflow-x: auto; background: var(--card); border-bottom: 1px solid var(--border); scrollbar-width: none; position: sticky; top: 70px; z-index: 99; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: none; padding: 10px 14px; font-size: 13px; font-weight: 600; color: var(--subtext); border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; transition: all 0.2s; }
+  .tab.active { color: var(--orange); border-bottom-color: var(--orange); }
+  .tab.completed-tab { color: var(--green); }
+
+  /* PHASE BADGE */
+  .phase-banner { margin: 12px 12px 0; border-radius: 10px; padding: 12px 16px; color: white; font-weight: 700; font-size: 15px; }
+  .phase-sub { font-size: 12px; font-weight: 400; opacity: 0.85; margin-top: 2px; }
+
+  /* WEEK CARD */
+  .week-section { padding: 0 12px 12px; }
+  .week-header { background: var(--steel); color: white; border-radius: 8px 8px 0 0; padding: 10px 14px; margin-top: 12px; font-size: 14px; font-weight: 700; }
+  .week-focus { font-size: 11px; font-weight: 400; opacity: 0.85; margin-top: 2px; }
+
+  /* DAY CARD */
+  .day-card { background: var(--card); border: 1px solid var(--border); border-top: none; padding: 14px; transition: background 0.2s; }
+  .day-card:last-child { border-radius: 0 0 8px 8px; }
+  .day-card.done { background: var(--complete-bg); border-color: var(--complete-border); }
+  .day-card.today { border-left: 4px solid var(--orange); }
+  .day-card.rest { background: var(--bg); }
+
+  .day-header { display: flex; align-items: flex-start; gap: 12px; }
+  .day-check { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; margin-top: 2px; }
+  .day-check.checked { background: var(--green); border-color: var(--green); }
+  .day-check svg { display: none; }
+  .day-check.checked svg { display: block; }
+
+  .day-info { flex: 1; min-width: 0; }
+  .day-label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .day-name { font-size: 15px; font-weight: 700; }
+  .day-date { font-size: 12px; color: var(--subtext); }
+  .today-badge { font-size: 10px; font-weight: 700; background: var(--orange); color: white; padding: 2px 7px; border-radius: 10px; }
+  .session-name { font-size: 13px; color: var(--subtext); margin-top: 3px; }
+  .session-time { font-size: 11px; color: var(--orange); font-weight: 600; margin-top: 2px; }
+
+  /* EXPAND BUTTON */
+  .expand-btn { background: none; border: none; color: var(--orange); font-size: 12px; font-weight: 600; cursor: pointer; padding: 6px 0 0; display: flex; align-items: center; gap: 4px; }
+  .expand-btn svg { transition: transform 0.2s; }
+  .expand-btn.open svg { transform: rotate(180deg); }
+
+  /* WORKOUT DETAIL */
+  .workout-detail { display: none; margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; }
+  .workout-detail.open { display: block; }
+
+  .detail-note { background: #fef9e7; border-left: 3px solid var(--orange); padding: 8px 10px; border-radius: 0 6px 6px 0; font-size: 12px; color: #6D4C0A; margin-bottom: 8px; }
+  @media (prefers-color-scheme: dark) {
+    .detail-note { background: #2d1f00; color: #f0c070; }
+  }
+  .detail-alert { background: #fdedec; border-left: 3px solid var(--red); padding: 8px 10px; border-radius: 0 6px 6px 0; font-size: 12px; color: var(--red); margin-bottom: 8px; font-weight: 600; }
+  @media (prefers-color-scheme: dark) {
+    .detail-alert { background: #2d0a0a; }
+  }
+  .detail-recovery { background: #eafaf1; border-left: 3px solid var(--green); padding: 8px 10px; border-radius: 0 6px 6px 0; font-size: 12px; color: #1a5e35; margin-top: 8px; }
+  @media (prefers-color-scheme: dark) {
+    .detail-recovery { background: #0d2818; color: #4caf82; }
+  }
+
+  /* EXERCISE TABLE */
+  .ex-table { width: 100%; font-size: 12px; border-collapse: collapse; margin: 6px 0; }
+  .ex-table th { background: var(--navy); color: white; padding: 6px 8px; text-align: left; font-weight: 600; font-size: 11px; }
+  .ex-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .ex-table tr:nth-child(even) td { background: var(--bg); }
+  .ex-name { font-weight: 600; color: var(--text); }
+  .ex-sets { color: var(--orange); font-weight: 700; }
+  .ex-cue { color: var(--subtext); font-style: italic; font-size: 11px; }
+
+  /* RUN SEGMENT TABLE */
+  .run-table { width: 100%; font-size: 12px; border-collapse: collapse; margin: 6px 0; }
+  .run-table th { background: var(--navy); color: white; padding: 6px 8px; text-align: left; font-size: 11px; }
+  .run-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .run-table tr:nth-child(even) td { background: var(--bg); }
+  .interval { font-weight: 700; color: var(--navy); }
+  .z4 { color: var(--red); font-weight: 700; }
+  .z3 { color: var(--orange); font-weight: 600; }
+  .z2 { color: var(--green); }
+
+  /* STATION TABLE */
+  .station-table { width: 100%; font-size: 12px; border-collapse: collapse; margin: 6px 0; }
+  .station-table th { background: var(--orange); color: white; padding: 6px 8px; text-align: left; font-size: 11px; }
+  .station-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .station-table tr:nth-child(even) td { background: var(--bg); }
+  .station-name { font-weight: 700; color: var(--navy); }
+  .station-load { color: var(--red); font-weight: 600; }
+
+  /* SECTION LABEL */
+  .section-label { font-size: 12px; font-weight: 700; color: var(--steel); text-transform: uppercase; letter-spacing: 0.5px; margin: 10px 0 4px; }
+
+  /* DELOAD BADGE */
+  .deload-badge { display: inline-block; background: var(--steel); color: white; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px; margin-left: 6px; }
+  .rest-badge { display: inline-block; background: var(--red); color: white; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px; margin-left: 6px; }
+  .race-badge { display: inline-block; background: var(--orange); color: white; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px; margin-left: 6px; }
+
+  /* SCROLL TO TODAY */
+  .fab { position: fixed; bottom: 20px; right: 16px; background: var(--orange); color: white; border: none; border-radius: 50%; width: 48px; height: 48px; font-size: 20px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.3); z-index: 200; display: flex; align-items: center; justify-content: center; }
+
+  /* STATS ROW */
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px 12px; background: var(--card); border-bottom: 1px solid var(--border); }
+  .stat-box { text-align: center; }
+  .stat-num { font-size: 22px; font-weight: 800; color: var(--orange); }
+  .stat-label { font-size: 10px; color: var(--subtext); margin-top: 1px; }
+
+  /* START DATE INPUT */
+  .setup-card { margin: 16px 12px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .setup-card h3 { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+  .setup-card input { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: var(--bg); color: var(--text); margin-bottom: 10px; }
+  .setup-card button { width: 100%; background: var(--orange); color: white; border: none; border-radius: 8px; padding: 12px; font-size: 14px; font-weight: 700; cursor: pointer; }
+
+  /* HIDDEN */
+  .hidden { display: none; }
+
+  /* DAY TABS (Workout / Schedule) */
+  .day-tabs { display: flex; gap: 0; margin-top: 10px; border-bottom: 2px solid var(--border); }
+  .day-tab { flex: 1; text-align: center; padding: 7px 4px; font-size: 12px; font-weight: 600; color: var(--subtext); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.15s; }
+  .day-tab.active { color: var(--orange); border-bottom-color: var(--orange); }
+
+  /* SCHEDULE TIMELINE */
+  .schedule-wrap { display: none; padding-top: 10px; }
+  .schedule-wrap.open { display: block; }
+  .timeline { position: relative; padding-left: 16px; }
+  .timeline::before { content:''; position:absolute; left:5px; top:6px; bottom:6px; width:2px; background: var(--border); border-radius:2px; }
+  .tl-item { position: relative; margin-bottom: 14px; }
+  .tl-dot { position: absolute; left: -14px; top: 4px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--border); background: var(--card); }
+  .tl-dot.meal    { background: #E8520A; border-color: #E8520A; }
+  .tl-dot.train   { background: #0A2342; border-color: #0A2342; }
+  .tl-dot.sleep   { background: #6C3483; border-color: #6C3483; }
+  .tl-dot.supp    { background: #117A65; border-color: #117A65; }
+  .tl-dot.work    { background: #2B5278; border-color: #2B5278; }
+  .tl-dot.recover { background: #1E8449; border-color: #1E8449; }
+  .tl-time { font-size: 11px; font-weight: 700; color: var(--orange); margin-bottom: 2px; }
+  .tl-title { font-size: 13px; font-weight: 700; color: var(--text); }
+  .tl-body { font-size: 12px; color: var(--subtext); margin-top: 3px; line-height: 1.5; }
+  .meal-pill { display: inline-block; background: var(--bg); border: 1px solid var(--border); border-radius: 20px; padding: 3px 10px; font-size: 11px; margin: 3px 3px 0 0; color: var(--text); }
+  .meal-pill.protein { border-color: #E8520A; color: #E8520A; font-weight: 600; }
+  .meal-pill.carb { border-color: #1E8449; color: #1E8449; font-weight: 600; }
+  .meal-pill.fat { border-color: #2B5278; color: #2B5278; }
+  .macro-bar { display: flex; gap: 6px; margin-top: 5px; flex-wrap: wrap; }
+  .kcal-badge { font-size: 11px; font-weight: 700; background: var(--navy); color: white; padding: 2px 8px; border-radius: 10px; display: inline-block; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🏋️ HYROX 12-Week Tracker</h1>
+  <p id="raceCountdown">Loading...</p>
+</div>
+
+<div id="setupView">
+  <div class="setup-card">
+    <h3>Set Your Start Date</h3>
+    <p style="font-size:13px;color:var(--subtext);margin-bottom:12px;">Enter the date of your first training day (Tuesday of Week 1).</p>
+    <input type="date" id="startDateInput" />
+    <button onclick="initCalendar()">Build My Calendar</button>
+  </div>
+</div>
+
+<div id="mainView" class="hidden">
+  <div class="stats-row">
+    <div class="stat-box"><div class="stat-num" id="statDone">0</div><div class="stat-label">Done</div></div>
+    <div class="stat-box"><div class="stat-num" id="statTotal">0</div><div class="stat-label">Total Sessions</div></div>
+    <div class="stat-box"><div class="stat-num" id="statPct">0%</div><div class="stat-label">Complete</div></div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-label"><span id="progressLabel">Week 1 of 12</span><span id="progressPct">0%</span></div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  </div>
+  <div class="tabs" id="tabsContainer"></div>
+  <div id="calendarContent"></div>
+</div>
+
+<button class="fab" onclick="scrollToToday()" title="Jump to today">📅</button>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// WORKOUT DATA
+// ════════════════════════════════════════════════════════════
+
+const PHASES = [
+  { phase: 1, weeks: [1,2,3], color: '#1E8449', label: 'PHASE 1', sub: 'ENGINE IGNITION + STATION SKILLS' },
+  { phase: 2, weeks: [4,5,6], color: '#E8520A', label: 'PHASE 2', sub: 'THRESHOLD + POWER' },
+  { phase: 3, weeks: [7,8,9], color: '#C0392B', label: 'PHASE 3', sub: 'RACE SIMULATION + PEAK LOAD' },
+  { phase: 4, weeks: [10,11,12], color: '#2B5278', label: 'PHASE 4', sub: 'PEAK + TAPER + RACE DAY' },
+];
+
+function getPhase(wk) { return PHASES.find(p => p.weeks.includes(wk)); }
+
+// Day names in order: TUE, WED, THU, FRI, SAT, SUN, MON
+// Offsets from week start (Tuesday): 0,1,2,3,4,5,6
+const DAYS = ['TUE','WED','THU','FRI','SAT','SUN','MON'];
+const DAY_COLORS = { TUE: '#0A2342', WED: '#117A65', THU: '#2B5278', FRI: '#6C3483', SAT: '#1E8449', SUN: '#E8520A', MON: '#C0392B' };
+const DAY_SESSIONS = {
+  TUE: 'Run Intervals / Tempo / Lactate',
+  WED: 'Cardio Circuit / Bricks',
+  THU: 'Strength A — Lower Body',
+  FRI: 'Strength B — Upper Body',
+  SAT: 'Long Run + HYROX Circuit',
+  SUN: 'Station Skills / Simulation',
+  MON: '🛌 Full Recovery Day',
+};
+const DAY_TIMES = { TUE:'6:00am', WED:'6:00am', THU:'6:00am', FRI:'6:00am', SAT:'10:00am', SUN:'10:00am', MON:'Rest Day' };
+
+function getSessionDetail(wk, day) {
+  // Returns HTML string for detailed workout
+  if (day === 'MON') return mondayDetail();
+
+  if (day === 'TUE') return tuesdayDetail(wk);
+  if (day === 'WED') return wednesdayDetail(wk);
+  if (day === 'THU') return strengthADetail(wk);
+  if (day === 'FRI') return strengthBDetail(wk);
+  if (day === 'SAT') return saturdayDetail(wk);
+  if (day === 'SUN') return sundayDetail(wk);
+  return '';
+}
+
+function noteHTML(t) { return `<div class="detail-note">📌 ${t}</div>`; }
+function alertHTML(t) { return `<div class="detail-alert">⚠️ ${t}</div>`; }
+function recoveryHTML(t) { return `<div class="detail-recovery">🟢 RECOVERY: ${t}</div>`; }
+function sectionLabel(t) { return `<div class="section-label">${t}</div>`; }
+
+// ════════════════════════════════════════════════════════════
+// DAILY SCHEDULE BUILDER
+// ════════════════════════════════════════════════════════════
+
+function tl(time, title, body, dot='work', meals=[]) {
+  let pillsHTML = meals.map(m => `<span class="meal-pill ${m.type||''}">${m.text}</span>`).join('');
+  return `<div class="tl-item">
+    <div class="tl-dot ${dot}"></div>
+    <div class="tl-time">${time}</div>
+    <div class="tl-title">${title}</div>
+    ${body ? `<div class="tl-body">${body}</div>` : ''}
+    ${pillsHTML ? `<div class="macro-bar">${pillsHTML}</div>` : ''}
+  </div>`;
+}
+
+function kcalBadge(kcal, protein, carbs, fat) {
+  return `<div style="margin:8px 0 12px">
+    <span class="kcal-badge">🔥 ${kcal} kcal</span>
+    <span class="meal-pill protein">🥩 ${protein}g protein</span>
+    <span class="meal-pill carb">🌾 ${carbs}g carbs</span>
+    <span class="meal-pill fat">🫒 ${fat}g fat</span>
+  </div>`;
+}
+
+// WEEKDAY SCHEDULE (Tue, Wed, Thu, Fri) — 6am training
+// day = 'hard' (Tue zone4/Fri circuit = 2700 kcal) or 'moderate' (Wed/Thu = 2550 kcal)
+function weekdaySchedule(day, wk) {
+  const isHard = (day === 'TUE' || day === 'FRI');
+  const kcal = isHard ? 2700 : 2550;
+  const carbs = isHard ? 300 : 250;
+  const preFuel = (day === 'TUE' || day === 'FRI')
+    ? '1 banana + 1 tbsp honey + black coffee'
+    : day === 'WED'
+    ? 'Black coffee only (cardio runs semi-fasted)'
+    : '1 rice cake + 1 tbsp almond butter + black coffee';
+
+  return `<div class="timeline">
+    ${tl('5:00am','Wake up','Feet on floor immediately. No snooze. Drink 500ml water before anything else.','work')}
+    ${tl('5:05am','Creatine + Water','5g creatine monohydrate with 250ml water.','supp')}
+    ${tl('5:10–5:20am','Pre-Workout Fuel 🍌',`${preFuel}. Eat slowly — 40–50 min before training starts.`,'meal',[
+      {text: isHard ? '~130 kcal / 32g carbs' : day==='WED' ? '0 kcal — fasted' : '~110 kcal / 10g carbs', type:'carb'}
+    ])}
+    ${tl('5:50am','Drive to Gym','Kit packed the night before. Use drive time to mentally rehearse the session.','work')}
+    ${tl('6:00–7:15am','🏋️ TRAINING SESSION','See Workout tab for full details. Phone on Do Not Disturb.','train')}
+    ${tl('7:15am','Post-Workout — URGENT 🚨','Immediately after last set or last step. Do not shower first.',
+      'meal',[
+        {text:'Fairlife Core Power Elite — 42g protein', type:'protein'},
+        {text:'1 banana — 27g carbs', type:'carb'},
+      ])}
+    ${tl('7:20–7:40am','Shower + Work Prep','Quick shower. Pack bag. If showering at gym, keep toiletries in your gym bag permanently.','work')}
+    ${tl('8:00am','Work Begins 💼','You have already done more before 8am than most people do all day.','work')}
+    ${tl('10:00am','Mid-Morning Snack','Eat at your desk. Do not skip — protein synthesis runs in 3–4 hr windows.',
+      'meal',[
+        {text:'200g Greek yogurt — 20g protein', type:'protein'},
+        {text:'Handful berries — 15g carbs', type:'carb'},
+      ])}
+    ${tl('12:30pm','Lunch 🥗','Biggest meal of the workday. Biggest carb load outside of post-workout.',
+      'meal',[
+        {text: isHard ? '180g chicken breast' : '150g salmon', type:'protein'},
+        {text: isHard ? '180g white rice — 55g carbs' : '150g quinoa — 45g carbs', type:'carb'},
+        {text:'Roasted vegetables + 1 tbsp olive oil', type:'fat'},
+        {text: isHard ? '~52g protein / 75g carbs' : '~48g protein / 60g carbs', type:''},
+      ])}
+    ${tl('3:30pm','Afternoon Snack','Bridges the gap between lunch and dinner. Keeps protein synthesis running.',
+      'meal',[
+        {text:'100g cottage cheese — 14g protein', type:'protein'},
+        {text: isHard ? '1 apple — 20g carbs' : '10 almonds — 6g fat', type: isHard ? 'carb' : 'fat'},
+      ])}
+    ${tl('5:15pm','Home — Hydrate','Drink 500ml water. This is your second key nutrition window.',
+      'supp',[{text:'Omega-3 fish oil 3g EPA+DHA', type:''},{text:'Vitamin D3 4,000 IU + K2', type:''}])}
+    ${tl('7:00pm','Dinner 🍽️','Protein stays high. Carbs vary by session type.',
+      'meal',[
+        {text: day==='TUE' ? '170g lean beef — 48g protein' : day==='FRI' ? '170g salmon — 45g protein' : '180g chicken — 50g protein', type:'protein'},
+        {text: isHard ? '200g sweet potato — 36g carbs' : '300g roasted vegetables — 15g carbs', type: isHard?'carb':''},
+        {text:'1 tbsp olive oil', type:'fat'},
+      ])}
+    ${tl('9:00pm','Supplements + Wind Down',
+      'No screens after 9pm. Blue light suppresses melatonin for 90 min.',
+      'supp',[
+        {text:'400mg Magnesium Glycinate', type:''},
+        {text:'25mg Zinc (separate from calcium)', type:''},
+      ])}
+    ${tl('9:00–9:30pm','Bed 😴',
+      'Non-negotiable. 8 hrs to 5am alarm. This is when GH peaks and muscle is rebuilt. Every night you stay up late, you are borrowing from tomorrow\'s training.',
+      'sleep')}
+  </div>` + kcalBadge(kcal, 165, carbs, 85);
+}
+
+// SATURDAY SCHEDULE (10am train + thermal recovery)
+function saturdaySchedule(wk) {
+  const isSimulation = wk >= 7;
+  return `<div class="timeline">
+    ${tl('7:30–8:00am','Wake + Hydrate','No alarm needed. Sleep until rested. Drink 750ml water on waking.','work')}
+    ${tl('8:00am','Full Pre-Workout Breakfast 🍳',
+      'You have 90 min before training. Use them. This is your biggest pre-workout meal of the week.',
+      'meal',[
+        {text:'3 whole eggs — 18g protein', type:'protein'},
+        {text:'1.5 cups oats + banana + 1 tbsp honey — 95g carbs', type:'carb'},
+        {text:'Black coffee (200mg caffeine)', type:''},
+        {text:'~55g protein / 100g carbs total', type:''},
+      ])}
+    ${tl('9:30am','Drive to Gym + 5g Creatine','Take creatine with water in the car. Arrive by 10:00–10:15am.','supp')}
+    ${tl('10:00–10:15am','Extended Warm-Up',
+      'Cold morning muscles at 10am still need warm-up. 8–10 min: easy row, leg swings, hip circles, band pull-aparts.',
+      'train')}
+    ${tl('10:15am–12:00pm',isSimulation ? '🏆 HYROX SIMULATION' : '🏃 Long Run + HYROX Circuit',
+      'See Workout tab for full details. Record all times.','train')}
+    ${tl('12:00pm','Session Ends — Rehydrate First',
+      '500ml water + electrolytes BEFORE entering sauna. You are already dehydrated from training.',
+      'supp')}
+    ${tl('12:00–12:10pm','Cool-Down Walk + Stretch',
+      'Heart rate must drop below 100 bpm before sauna. 5–8 min walk + quad, hip flexor, calf stretch.',
+      'recover')}
+    ${tl('12:10–12:30pm','🔥 SAUNA — 170–190°F',
+      '20 min. Growth hormone surges 200–300%. Heat shock proteins activate. Bring 500ml water inside.',
+      'recover')}
+    ${tl('12:30–12:35pm','Cool Shower — 3 min',
+      'Brief cool-down between sauna and hot tub. Prevents cardiovascular stress from going heat → heat.',
+      'recover')}
+    ${tl('12:35–12:50pm','♨️ HOT TUB — 100–104°F',
+      '15 min. Hydrostatic pressure reduces joint inflammation. Parasympathetic nervous system activates. This is when your body shifts from breakdown to rebuilding.',
+      'recover')}
+    ${tl('12:50pm','Optional: 2-min Cold Shower',
+      'Seals recovery process. Start with 30 sec cold at end of regular shower. Build to 2 min over weeks.',
+      'recover')}
+    ${tl('1:00pm','Post-Thermal Nutrition — URGENT 🚨',
+      'Sauna + hot tub open the same anabolic window as training. Feed it immediately.',
+      'meal',[
+        {text:'Fairlife Core Power Elite — 42g protein', type:'protein'},
+        {text:'1 banana — 27g carbs', type:'carb'},
+      ])}
+    ${tl('1:30–2:00pm','Lunch 🥗',
+      'Full recovery meal within 45 min of finishing thermal session.',
+      'meal',[
+        {text:'150g chicken or salmon — 45g protein', type:'protein'},
+        {text:'180g white rice — 55g carbs', type:'carb'},
+        {text:'Roasted vegetables + olive oil', type:'fat'},
+        {text:'~52g protein / 75g carbs', type:''},
+      ])}
+    ${tl('Afternoon','Rest, Family Time, Leisure',
+      'This is earned. You trained hard and recovered smart. The afternoon is yours completely.','work')}
+    ${tl('4:00pm','Afternoon Snack',
+      '','meal',[
+        {text:'200g Greek yogurt — 20g protein', type:'protein'},
+        {text:'Handful mixed nuts', type:'fat'},
+      ])}
+    ${tl('7:00pm','Dinner 🍽️',
+      'Highest carb dinner of the week. Your body needs full glycogen reload for Sunday training.',
+      'meal',[
+        {text:'170g lean beef or turkey — 48g protein', type:'protein'},
+        {text:'200g sweet potato — 36g carbs', type:'carb'},
+        {text:'Broccoli + 1 tbsp olive oil', type:'fat'},
+        {text:'~48g protein / 55g carbs', type:''},
+      ])}
+    ${tl('9:00pm','Supplements',
+      '','supp',[
+        {text:'400mg Magnesium Glycinate', type:''},
+        {text:'Omega-3 3g EPA+DHA', type:''},
+      ])}
+    ${tl('9:30–10:00pm','Bed 😴',
+      'Saturday hot tub improves sleep onset. Take the extra 30 min. Longer sleep = more GH secretion.',
+      'sleep')}
+  </div>` + kcalBadge(2700, 165, 310, 80);
+}
+
+// SUNDAY SCHEDULE (10am train + thermal recovery)
+function sundaySchedule(wk) {
+  const isSimPhase = wk >= 7;
+  return `<div class="timeline">
+    ${tl('8:00–8:30am','Wake Naturally — No Alarm',
+      'This is your one morning with no constraint. Sleep until fully rested.','work')}
+    ${tl('8:30–9:00am','Breakfast at Leisure ☕',
+      'Not rushed. Enjoy it.',
+      'meal',[
+        {text:'2 eggs + 1 cup oats + fruit + coffee', type:'protein'},
+        {text:'~35g protein / 80g carbs', type:'carb'},
+      ])}
+    ${tl('9:30am','Drive to Gym','Arrive 10:00–10:30am. 5g creatine with water in the car.','supp')}
+    ${tl('10:00–10:15am','Warm-Up',
+      'Dynamic warm-up: leg swings, hip circles, 5 min easy row, arm circles.','train')}
+    ${tl('10:15am–12:00pm', isSimPhase ? '🏟️ Race-Specific Stations + Zone 2 Run' : '⚙️ Station Skills + Mobility',
+      'See Workout tab for full details.','train')}
+    ${tl('12:00pm','Rehydrate',
+      '500ml water + electrolytes before thermal recovery.','supp')}
+    ${tl('12:00–12:10pm','Cool-Down + Full Stretch',
+      '10 min. Hip flexors, hamstrings, calves, lats, shoulders. Let HR settle below 100.','recover')}
+    ${tl('12:10–12:30pm','🔥 SAUNA — 170–190°F',
+      '20 min. Sunday sauna is as important as Saturday — your body does its deepest adaptation before Monday rest.','recover')}
+    ${tl('12:30–12:35pm','Cool Shower','3 min. Rinse, drink water.','recover')}
+    ${tl('12:35–12:50pm','♨️ HOT TUB — 100–104°F',
+      '15 min. Sunday hot tub → Monday full rest = the most recovered you will enter a training week all plan.','recover')}
+    ${tl('12:50pm','Optional: Cold Shower Finish',
+      '2 min cold. Sets you up for a productive afternoon and excellent Sunday night sleep.','recover')}
+    ${tl('1:00pm','Post-Thermal Nutrition 🚨',
+      'Same urgency as post-workout. Feed the anabolic window.',
+      'meal',[
+        {text:'Fairlife Core Power Elite — 42g protein', type:'protein'},
+        {text:'1 banana — 27g carbs', type:'carb'},
+      ])}
+    ${tl('1:30pm','Lunch',
+      '','meal',[
+        {text:'150g lean protein (chicken/fish) — 44g protein', type:'protein'},
+        {text:'120g rice or 80g quinoa — 40g carbs', type:'carb'},
+        {text:'Large salad + olive oil', type:'fat'},
+      ])}
+    ${tl('2:30–4:00pm','Weekly Meal Prep 🥡',
+      'This 45 minutes saves the entire week. Cook 5 protein portions. Portion desk snacks. Set out gym kit for Tuesday. Without this, Monday–Friday nutrition falls apart.',
+      'work')}
+    ${tl('4:30pm','Afternoon Snack',
+      '','meal',[
+        {text:'100g cottage cheese + cucumber', type:'protein'},
+        {text:'10 almonds', type:'fat'},
+      ])}
+    ${tl('7:00pm','Dinner 🍽️',
+      'Lower carb than Saturday — lighter Sunday session.',
+      'meal',[
+        {text:'150g white fish or chicken — 44g protein', type:'protein'},
+        {text:'300g roasted vegetables — 15g carbs', type:'carb'},
+        {text:'1 tbsp olive oil', type:'fat'},
+        {text:'~44g protein / 25g carbs', type:''},
+      ])}
+    ${tl('9:00pm','Supplements',
+      '','supp',[
+        {text:'400mg Magnesium Glycinate', type:''},
+        {text:'25mg Zinc', type:''},
+        {text:'Vitamin D3 4,000 IU + K2', type:''},
+      ])}
+    ${tl('9:30pm','Bed 😴',
+      'Sunday night sleep is your most important of the week. You enter Monday rest — let adaptation happen overnight. Tuesday 5am alarm is 31.5 hours away.',
+      'sleep')}
+  </div>` + kcalBadge(2400, 165, 260, 80);
+}
+
+// MONDAY RECOVERY SCHEDULE
+function mondayScheduleHTML() {
+  return `<div class="timeline">
+    ${tl('Sleep in','Wake Naturally','No alarm. Even 7:30–8:00am is perfect. Your body is rebuilding.','sleep')}
+    ${tl('On Waking','750ml Water 💧',
+      'Before coffee. Before food. Before phone. You wake dehydrated every single morning.',
+      'supp')}
+    ${tl('Morning','Breakfast at Leisure',
+      'No rush. Eat a full meal slowly.',
+      'meal',[
+        {text:'3 eggs + 1 slice rye toast — 24g protein', type:'protein'},
+        {text:'Handful berries + 1 tbsp almond butter', type:'fat'},
+        {text:'Black coffee','type':''},
+        {text:'~30g protein / 30g carbs', type:''},
+      ])}
+    ${tl('Anytime','Easy Walk Outside 🚶',
+      '20–30 min. Sunlight resets your circadian rhythm and supports vitamin D. This is not a workout — it is a nervous system reset.',
+      'recover')}
+    ${tl('Anytime','Mobility Routine — 10–15 min',
+      'Hip flexors 90s each side. Pigeon pose 90s each side. Thoracic rotation. Ankle circles. Shoulder CARs. These 15 minutes keep you durable across 12 weeks.',
+      'recover')}
+    ${tl('Optional','Sauna Only — 15 min',
+      'If gym is accessible. No hot tub needed. A solo sauna session extends GH and heat shock protein response from the weekend into the recovery day.',
+      'recover')}
+    ${tl('10:00am','Mid-Morning Snack',
+      '','meal',[
+        {text:'200g Greek yogurt — 20g protein', type:'protein'},
+        {text:'Berries — 15g carbs', type:'carb'},
+      ])}
+    ${tl('12:30pm','Lunch',
+      'Low carb today — output is minimal. Protein stays constant.',
+      'meal',[
+        {text:'150g salmon + large salad + olive oil', type:'protein'},
+        {text:'80g quinoa — 25g carbs', type:'carb'},
+        {text:'~46g protein / 30g carbs', type:''},
+      ])}
+    ${tl('3:30pm','Afternoon Snack',
+      '','meal',[
+        {text:'100g cottage cheese + cucumber', type:'protein'},
+        {text:'10 almonds', type:'fat'},
+      ])}
+    ${tl('Evening','Foam Roll — 10 min',
+      'Quads, IT band, hamstrings, calves, lats, upper back. 60 seconds minimum on each area, especially anything sore from the weekend.',
+      'recover')}
+    ${tl('7:00pm','Dinner 🍽️',
+      'Low carb rest day. High protein stays non-negotiable.',
+      'meal',[
+        {text:'180g white fish + roasted vegetables', type:'protein'},
+        {text:'1 tbsp olive oil', type:'fat'},
+        {text:'~44g protein / 15g carbs', type:''},
+      ])}
+    ${tl('8:30–9:00pm','Pre-Bed Supplements',
+      'Earlier than other nights — set yourself up for the best sleep of the week.',
+      'supp',[
+        {text:'400mg Magnesium Glycinate', type:''},
+        {text:'Omega-3 3g EPA+DHA', type:''},
+      ])}
+    ${tl('9:00–9:30pm','Bed 😴',
+      'Protect this bedtime. Tuesday 5:00am alarm is the start of your training week. Monday bedtime is the most important determinant of Tuesday\'s quality.',
+      'sleep')}
+  </div>` + kcalBadge(2100, 165, 160, 80);
+}
+
+function getDaySchedule(wk, day) {
+  if (day === 'MON') return mondayScheduleHTML();
+  if (day === 'SAT') return saturdaySchedule(wk);
+  if (day === 'SUN') return sundaySchedule(wk);
+  // Weekdays
+  return weekdaySchedule(day, wk);
+}
+
+function toggleDayTab(wk, day, tab) {
+  const id = `w${wk}_${day}`;
+  const workoutEl = document.getElementById('workout_panel_' + id);
+  const scheduleEl = document.getElementById('schedule_panel_' + id);
+  const tabs = document.querySelectorAll(`.day-tab[data-panel="${id}"]`);
+  tabs.forEach(t => t.classList.remove('active'));
+  tab.classList.add('active');
+  const panel = tab.dataset.tab;
+  if (panel === 'workout') {
+    workoutEl.style.display = 'block';
+    scheduleEl.classList.remove('open');
+  } else {
+    workoutEl.style.display = 'none';
+    scheduleEl.classList.add('open');
+  }
+}
+
+
+function exTable(headers, rows, thColor='#0A2342') {
+  let h = headers.map(h=>`<th>${h}</th>`).join('');
+  let r = rows.map(row => {
+    let cells = row.map((c,i) => {
+      let cls = i===0 ? 'ex-name' : i===1 ? 'ex-sets' : i===row.length-1 ? 'ex-cue' : '';
+      return `<td class="${cls}">${c}</td>`;
+    }).join('');
+    return `<tr>${cells}</tr>`;
+  }).join('');
+  return `<table class="ex-table"><thead style="background:${thColor}"><tr>${h}</tr></thead><tbody>${r}</tbody></table>`;
+}
+
+function runTable(rows) {
+  let h = ['Segment','Distance / Time','Zone / Pace','Feel'].map(h=>`<th>${h}</th>`).join('');
+  let r = rows.map(row => {
+    let z = row[2];
+    let zClass = z.includes('4') ? 'z4' : z.includes('3') ? 'z3' : 'z2';
+    return `<tr><td class="interval">${row[0]}</td><td>${row[1]}</td><td class="${zClass}">${row[2]}</td><td style="font-size:11px;color:var(--subtext)">${row[3]}</td></tr>`;
+  }).join('');
+  return `<table class="run-table"><thead><tr>${h}</tr></thead><tbody>${r}</tbody></table>`;
+}
+
+function stationTable(rows) {
+  let h = ['Station','Distance/Reps','Load','Cue'].map(h=>`<th>${h}</th>`).join('');
+  let r = rows.map(row => `<tr><td class="station-name">${row[0]}</td><td>${row[1]}</td><td class="station-load">${row[2]}</td><td style="font-size:11px;color:var(--subtext)">${row[3]}</td></tr>`).join('');
+  return `<table class="station-table"><thead><tr>${h}</tr></thead><tbody>${r}</tbody></table>`;
+}
+
+// ── MONDAY ──────────────────────────────────────────────────
+function mondayDetail() {
+  return noteHTML('NO TRAINING. Adaptation happens today. Every session this week improves because of this rest day.') +
+  exTable(['Activity','Duration','Detail'],[
+    ['Sleep in','Until rested','No alarm. Even 7:30am is fine.'],
+    ['Hydrate — 750ml water','On waking','Before coffee, before phone. You wake dehydrated.'],
+    ['Easy walk outside','20–30 min','Sunlight + gentle movement. Clears metabolic waste without training stress.'],
+    ['Mobility routine','10–15 min','Hip flexors 90s each, pigeon 90s, thoracic rotation, ankle circles, shoulder CARs.'],
+    ['Optional sauna only','15 min','Extends GH response from weekend. No hot tub needed.'],
+    ['Foam roll','10 min','Quads, IT band, hamstrings, calves, lats, upper back. 60s on sore spots.'],
+    ['Protein target','All day','Hit 165g protein. ~2,100 kcal today. Muscle is built on rest days — feed it.'],
+    ['Bed by 9:30pm','—','Tuesday 5am alarm. Monday bedtime = Tuesday quality.'],
+  ]);
+}
+
+// ── TUESDAY ─────────────────────────────────────────────────
+function tuesdayDetail(wk) {
+  let pre = noteHTML('Pre-workout 5:15am: 1 banana + 1 tbsp honey + black coffee. Fairlife shake immediately post-session.');
+  if (wk <= 3) {
+    return pre + sectionLabel('6 × 1km Intervals — Zone 2 (Your current 4×1km + 2 more)') +
+    runTable([
+      ['Warm-Up Jog','5 min','Zone 2','Easy settle-in'],
+      ['Interval 1','1km','Zone 2 — 5:30–6:00/km','Controlled. Hold back slightly — you have 6 of these.'],
+      ['Recovery Jog','90 sec','Zone 1','Active recovery only — no walking'],
+      ['Interval 2','1km','Zone 2','Match interval 1'],
+      ['Recovery Jog','90 sec','Zone 1',''],
+      ['Interval 3','1km','Zone 2',''],
+      ['Recovery Jog','90 sec','Zone 1',''],
+      ['Interval 4','1km','Zone 2','Your current limit — 2 more to go'],
+      ['Recovery Jog','90 sec','Zone 1',''],
+      ['Interval 5','1km','Zone 2','NEW — fitness is already here'],
+      ['Recovery Jog','90 sec','Zone 1',''],
+      ['Interval 6','1km','Zone 2','Final km. Dig in.'],
+      ['Cool-Down Jog','5 min','Zone 1','Total: 6km + warm-up ~45 min'],
+    ]);
+  }
+  if (wk <= 6) {
+    let deload = wk === 6;
+    return pre + sectionLabel(deload ? 'De-Load Tempo — 3×6 min Zone 3 (NOT Zone 4)' : '4×8 min Tempo — Zone 3–4') +
+    runTable(deload ? [
+      ['Warm-Up Jog','8 min','Zone 2',''],
+      ['Tempo 1','6 min','Zone 3 — 5:30–5:45/km','Easier than Weeks 4–5. Correct.'],
+      ['Recovery Jog','3 min','Zone 1–2',''],
+      ['Tempo 2','6 min','Zone 3',''],
+      ['Recovery Jog','3 min','Zone 1–2',''],
+      ['Tempo 3','6 min','Zone 3','Finish clean'],
+      ['Cool-Down','8 min','Zone 1','~40 min total'],
+    ] : [
+      ['Warm-Up Jog','10 min','Zone 2','Build from easy to moderate'],
+      ['Stride-Outs','4×30 sec','Zone 3','Short accelerations. 30s walk between.'],
+      ['Tempo 1','8 min','Zone 3–4 — 5:00–5:20/km','Hard but controlled. 3–4 words only.'],
+      ['Recovery Jog','3 min','Zone 1–2','Keep moving'],
+      ['Tempo 2','8 min','Zone 3–4','Hold the pace — don\'t slow mid-interval'],
+      ['Recovery Jog','3 min','Zone 1–2',''],
+      ['Tempo 3','8 min','Zone 3–4','Third — mentally hardest. Stay composed.'],
+      ['Recovery Jog','3 min','Zone 1–2',''],
+      ['Tempo 4','8 min','Zone 3–4','Last interval. Everything left.'],
+      ['Cool-Down','10 min','Zone 1–2','~65 min total'],
+    ]);
+  }
+  // Wks 7-9 & 10: Lactate
+  if (wk <= 10) {
+    return pre + sectionLabel(wk >= 10 ? 'FINAL Lactate — 5×5 min Zone 4' : '5×5 min Lactate Intervals — Zone 4') +
+    (wk >= 10 ? alertHTML('Last hard run of the plan. Every interval at Zone 4. Leave nothing.') : '') +
+    runTable([
+      ['Warm-Up Jog','10 min','Zone 2',''],
+      ['Stride-Outs','4×30 sec','Zone 3','Prime fast-twitch fibres'],
+      ['Lactate 1','5 min','Zone 4 — sub 5:00/km','1–2 words only. Legs burn. Hold it.'],
+      ['Recovery Jog','3 min','Zone 1–2','HR back to ~130 before next'],
+      ['Lactate 2','5 min','Zone 4','Match interval 1'],
+      ['Recovery Jog','3 min','Zone 1–2',''],
+      ['Lactate 3','5 min','Zone 4',''],
+      ['Recovery Jog','3 min','Zone 1–2',''],
+      ['Lactate 4','5 min','Zone 4',''],
+      ['Recovery Jog','3 min','Zone 1–2',''],
+      ['Lactate 5','5 min','Zone 4','Final. Everything you have.'],
+      ['Cool-Down Walk','10 min','Zone 1','~75 min total'],
+    ]);
+  }
+  if (wk === 11) {
+    return pre + sectionLabel('Taper Run — 4×3 min Zone 4') +
+    runTable([
+      ['Warm-Up Jog','8 min','Zone 2',''],
+      ['Interval 1','3 min','Zone 4','Short + sharp — maintain stimulus without fatigue'],
+      ['Recovery','2 min','Zone 1–2',''],
+      ['Interval 2','3 min','Zone 4',''],
+      ['Recovery','2 min','Zone 1–2',''],
+      ['Interval 3','3 min','Zone 4',''],
+      ['Recovery','2 min','Zone 1–2',''],
+      ['Interval 4','3 min','Zone 4','Crisp and controlled'],
+      ['Cool-Down','8 min','Zone 1','~35 min total'],
+    ]);
+  }
+  // Wk 12
+  return pre + sectionLabel('Race Week Shakeout — 20 min Easy') +
+  runTable([
+    ['Easy Jog','20 min','Zone 2','Relaxed. Flat legs = taper effect — reverses by Saturday.'],
+    ['Stride-Outs','4×30 sec','Zone 3','Smooth accelerations. Last run before race day.'],
+    ['Cool-Down Walk','5 min','Zone 1','Done.'],
+  ]);
+}
+
+// ── WEDNESDAY ────────────────────────────────────────────────
+function wednesdayDetail(wk) {
+  let pre = noteHTML('Pre-workout 5:15am: Black coffee only on cardio days. Fairlife shake post-session.');
+  if (wk <= 3) {
+    return pre + sectionLabel('4 Rounds: 1km Run + 500m Row + 500m SkiErg (Your Session — Now Zone-Disciplined)') +
+    runTable([
+      ['Warm-Up Row','5 min','Zone 1','Settle in. Drag factor 110–120.'],
+      ['Round 1','1km run + 500m row + 500m ski','Zone 3','Run 6:00–6:30/km. Row and ski strong.'],
+      ['Rest','2 min','Walk','Same rest you currently take'],
+      ['Round 2','1km run + 500m row + 500m ski','Zone 3','Match Round 1'],
+      ['Rest','2 min','Walk',''],
+      ['Round 3','1km run + 500m row + 500m ski','Zone 3','Fatigue entering. Hold the pace.'],
+      ['Rest','2 min','Walk',''],
+      ['Round 4','1km run + 500m row + 500m ski','Zone 3','Final. Record total time.'],
+      ['Cool-Down','5 min','Zone 1','~65 min total. Log your time.'],
+    ]);
+  }
+  if (wk < 6) {
+    return pre + sectionLabel('5 Rounds — Rounds 3–5 Push to Zone 4') +
+    noteHTML('Week 4+: Add a 5th round. Rounds 1–2 controlled Zone 3. Rounds 3–5 push harder.') +
+    runTable([
+      ['Warm-Up Row','5 min','Zone 2',''],
+      ['Round 1','1km + 500m row + 500m ski','Zone 3 — controlled','Set base pace'],
+      ['Rest','2 min','Walk',''],
+      ['Round 2','1km + 500m row + 500m ski','Zone 3',''],
+      ['Rest','2 min','Walk',''],
+      ['Round 3','1km + 500m row + 500m ski','Zone 4 — push','Sub-5:30/km run, aggressive row and ski splits'],
+      ['Rest','2 min','Walk',''],
+      ['Round 4','1km + 500m row + 500m ski','Zone 4','Hold pace from Round 3'],
+      ['Rest','2 min','Walk',''],
+      ['Round 5','1km + 500m row + 500m ski','Zone 4','Final round. Record all splits.'],
+      ['Cool-Down','5 min','Zone 1','5km run + 2,500m row + 2,500m ski total'],
+    ]);
+  }
+  if (wk === 6) {
+    return pre + noteHTML('De-load: 4 rounds only, Zone 3 max. No Zone 4 this week.') +
+    runTable([
+      ['Warm-Up Row','5 min','Zone 2',''],
+      ['Rounds 1–4','1km + 500m row + 500m ski each','Zone 3','Easy effort. Same as your original session format.'],
+      ['Rest','2 min between rounds','Walk',''],
+      ['Cool-Down','5 min','Zone 1','~55 min total'],
+    ]);
+  }
+  // Wks 7-9: Bricks
+  if (wk <= 10) {
+    return pre + sectionLabel('Run-to-Station Bricks — High HR Entry') +
+    noteHTML('Practice entering HYROX stations with a racing heart rate. This is the skill that separates finishers from those who collapse at stations.') +
+    runTable([
+      ['Warm-Up Jog','8 min','Zone 2',''],
+      ['Brick 1: Run → SkiErg','1km run + 500m ski','Run Z3 / Ski Z4','No rest between. HR 160+ on erg. Hold form.'],
+      ['Rest','3 min full rest','Walk','Note how fast HR recovers'],
+      ['Brick 2: Run → Row','1km run + 500m row','Run Z3 / Row Z4','Record 500m row split. Compare to rested.'],
+      ['Rest','3 min','Walk',''],
+      ['Brick 3: Run → SkiErg','1km run + 500m ski','Run Z3 / Ski Z4','Third brick — race conditions'],
+      ['Rest','3 min','Walk',''],
+      ['Brick 4: Run → Row','1km run + 500m row','Run Z3 / Row Z4','Final. Note cumulative fatigue effect.'],
+      ['Cool-Down','5 min','Zone 1','~60 min total'],
+    ]);
+  }
+  if (wk === 11) {
+    return pre + sectionLabel('Taper Cardio — 3 Rounds Easy') +
+    runTable([
+      ['Warm-Up Row','5 min','Zone 2',''],
+      ['Rounds 1–3','1km + 500m row + 500m ski','Zone 3 — comfortable','Not Zone 4. Legs need to be fresh by Saturday.'],
+      ['Rest','2 min','Walk',''],
+      ['Cool-Down','5 min','Zone 1','~40 min total'],
+    ]);
+  }
+  // Wk 12
+  return noteHTML('Race Week: Light activation only — 25 min max.') +
+  exTable(['Exercise','Sets','Reps','Notes'],[
+    ['Goblet Squat','2','10 reps','Very light — just moving the pattern'],
+    ['Push-Ups','2','10 reps','Bodyweight'],
+    ['DB Row','2','8 each','Light'],
+    ['Wall Balls','3','10 reps','6kg — feel the movement, not a workout'],
+    ['Sled Push','2','20m','Very light — pattern practice only'],
+  ]);
+}
+
+// ── STRENGTH A ───────────────────────────────────────────────
+function strengthADetail(wk) {
+  let pre = noteHTML('Pre-workout 5:15am: 1 rice cake + almond butter + black coffee. Fairlife shake + banana post-session.');
+  if (wk <= 3) {
+    return pre + exTable(['Exercise','Sets','Reps','Load','Rest','Cue'],[
+      ['Warm-Up: 5min row + 2×5 goblet squat','—','8 min','Easy','—','Prime squat pattern'],
+      ['Back Squat','5','5 reps','RPE 8','2 min','Drive knees out, brace core, explode up'],
+      ['Trap Bar Deadlift','4','6 reps','RPE 8','2 min','Push floor away, hips + shoulders rise together'],
+      ['Bulgarian Split Squat','3','8 each leg','Moderate KB','90s','Exposes leg imbalances'],
+      ['KB Swings','4','20 reps','Heavy KB','60s','Hip snap — not arm swing'],
+      ['Farmer Carry','4','60m','2×24kg (race weight)','90s','Race weight from Day 1'],
+      ['Weighted Plank','3','45 sec','Plate on back','60s','Glutes squeezed, neutral spine'],
+    ], '#2B5278');
+  }
+  if (wk <= 6) {
+    let deload = wk === 6;
+    return pre + (deload ? noteHTML('De-load: 3 sets only, 70% weight. Perfect form.') : noteHTML('Phase 2: 5×5 squat. Heavier DL. Box jumps added.')) +
+    exTable(['Exercise','Sets','Reps','Load','Rest','Cue'],
+    deload ? [
+      ['Back Squat','3','5 reps','70% of last week','2 min','Perfect form'],
+      ['Trap Bar Deadlift','3','5 reps','70%','2 min',''],
+      ['KB Swings','3','15 reps','Moderate','60s',''],
+      ['Farmer Carry','3','60m','Race weight','90s','Always full weight'],
+      ['Plank','2','45s','BW','60s',''],
+    ] : [
+      ['Warm-Up: 5min row + 3×5 squat','—','10 min','Easy','—','Longer warm-up for heavier loads'],
+      ['Back Squat','5','5 reps','RPE 8–9','2 min','Add 5kg vs Phase 1 best'],
+      ['Trap Bar Deadlift','4','5 reps','RPE 9','2 min','Reset fully between reps'],
+      ['Box Jumps','4','5 reps','BW — max height','90s','Land soft, step down — never jump down'],
+      ['KB Swings','5','20 reps','Heavy KB','60s','All 5 sets identical'],
+      ['Sandbag Squat to Shoulder','3','8 each side','20kg','90s','HYROX-specific movement'],
+      ['Farmer Carry','5','60m','2×24kg','90s','5×60m = 300m total/week'],
+    ], '#2B5278');
+  }
+  if (wk <= 10) {
+    return pre + noteHTML(wk===10 ? 'FINAL heavy session. Log every weight — compare post-race.' : 'Phase 3: Heaviest loads of the plan. Log every set.') +
+    exTable(['Exercise','Sets','Reps','Load','Rest','Cue'],[
+      ['Warm-Up: 8min row + warm-up sets','—','12 min','60% → 75% → 85%','—','Build to working weight properly'],
+      ['Back Squat','5','6 reps','RPE 9','2 min','Heaviest of the plan. Own it.'],
+      ['Trap Bar Deadlift','3','4 reps','RPE 9+','2.5 min','Absolute strength'],
+      ['KB Swings','5','25 reps','Heavy KB','60s','125 reps total. Race is 100 wall balls. Overtrained.'],
+      ['Box Step-Up with KB','3','12 each leg','2×20kg','90s','Full hip extension at top'],
+      ['Sandbag Bear-Hug Carry','3','50m','20kg','90s','Mimic sandbag lunge posture'],
+      ['Farmer Carry','5','60m','2×24kg','90s','Race weight always'],
+    ], '#2B5278');
+  }
+  if (wk === 11) {
+    return pre + noteHTML('Taper: 3 sets, 70% load. Maintain stimulus — do not build.') +
+    exTable(['Exercise','Sets','Reps','Load'],[
+      ['Back Squat','3','5 reps','70% of Week 10'],
+      ['Trap Bar DL','3','4 reps','70%'],
+      ['KB Swings','3','15 reps','Moderate'],
+      ['Farmer Carry','3','60m','RACE WEIGHT — always'],
+      ['Plank','2','45s','Bodyweight'],
+    ], '#2B5278');
+  }
+  return noteHTML('Race Week: Done after Wednesday activation. Rest today.') + '<p style="font-size:13px;padding:8px;color:var(--subtext)">No strength session. Walk, stretch, eat well.</p>';
+}
+
+// ── STRENGTH B ───────────────────────────────────────────────
+function strengthBDetail(wk) {
+  let pre = noteHTML('Pre-workout 5:15am: 1 rice cake + almond butter + coffee. Fairlife shake post-session. Big weekend starts tomorrow.');
+  if (wk <= 3) {
+    return pre + exTable(['Exercise','Sets','Reps','Load','Rest','Cue'],[
+      ['Warm-Up: 5min bike + band pull-aparts 2×15','—','8 min','Easy','—','Pull-aparts prime rotator cuff'],
+      ['Weighted Pull-Ups','4','6 reps','Add weight if BW easy','2 min','Dead hang start, full descent, no kipping'],
+      ['Barbell Bent-Over Row','4','8 reps','RPE 8','90s','Bar to lower sternum, squeeze scapula'],
+      ['Dumbbell Incline Press','4','10 reps','RPE 7–8','90s','Full range, pause at chest'],
+      ['Single-Leg Romanian DL','3','10 each leg','KB','90s','Single-leg stability for running'],
+      ['Pallof Press','3','12 each side','Cable/band','60s','Anti-rotation core work'],
+      ['Farmer Carry','4','60m','2×24kg','90s','Upper session still ends with carries'],
+    ], '#6C3483');
+  }
+  if (wk <= 6) {
+    let deload = wk === 6;
+    return pre + (deload ? noteHTML('De-load: 3 sets only, 70% weight.') : noteHTML('Phase 2: Heavier pull-ups + barbell rows. Sandbag carry added.')) +
+    exTable(['Exercise','Sets','Reps','Load','Rest','Cue'],
+    deload ? [
+      ['Pull-Ups','3','6 reps','Bodyweight','2 min',''],
+      ['DB Row','3','8 each','70%','90s',''],
+      ['Push-Ups','3','10 reps','BW','60s',''],
+      ['Farmer Carry','3','60m','Race weight','90s',''],
+      ['Dead Bug','2','10 reps','BW','60s',''],
+    ] : [
+      ['Warm-Up: 5min row + pull-up negatives 2×5','—','10 min','—','—','Jump to top, lower in 5 sec'],
+      ['Weighted Pull-Ups','4','8 reps','Heavier than Phase 1','2 min','Hit all 8 clean → add weight next session'],
+      ['Barbell Bent-Over Row','4','8 reps','RPE 9','2 min','Brace hard — heavy rows expose soft cores'],
+      ['DB Floor Press','4','10 reps','Heavy DBs','90s','Pause when triceps touch floor'],
+      ['Single-Leg RDL','3','10 each leg','Heavier KB','90s','Progress vs Phase 1'],
+      ['Sandbag Bear-Hug Carry','3','40m','20kg','90s','HYROX upper endurance'],
+      ['Farmer Carry','4','60m','2×24kg','90s','Race weight always'],
+    ], '#6C3483');
+  }
+  if (wk <= 10) {
+    return pre + noteHTML(wk===10 ? 'FINAL heavy upper session. Log peak loads.' : 'Phase 3: Heaviest upper pulls of the plan.') +
+    exTable(['Exercise','Sets','Reps','Load','Rest','Cue'],[
+      ['Warm-Up: 5min row + 2×5 weighted pull-up warm-up','—','10 min','—','—',''],
+      ['Weighted Pull-Ups','4','8 reps','RPE 9','2 min','Max load with perfect form. Log it.'],
+      ['Barbell Bent-Over Row','4','8 reps','RPE 9','2 min','Peak load. Brace hard.'],
+      ['DB Floor Press','4','10 reps','Heavy','90s',''],
+      ['Single-Leg RDL','3','10 each leg','Heavy KB','90s',''],
+      ['Farmer Carry','5','60m','2×24kg','90s','5×60m = 300m total'],
+      ['Lateral Raise','3','15 reps','Light-moderate','60s','Phase 3 addition'],
+      ['Dumbbell Curl','3','12 reps','Moderate','60s','Strict form'],
+    ], '#6C3483');
+  }
+  if (wk === 11) {
+    return pre + noteHTML('Taper: 3 sets, 70% load.') +
+    exTable(['Exercise','Sets','Reps','Load'],[
+      ['Pull-Ups','3','6 reps','Bodyweight'],
+      ['DB Row','3','8 each','70%'],
+      ['Push-Ups','3','10 reps','Bodyweight'],
+      ['Farmer Carry','3','60m','RACE WEIGHT'],
+      ['Dead Bug','2','10 reps','Bodyweight'],
+    ], '#6C3483');
+  }
+  return noteHTML('Race Week: Thursday is full rest. No training.') + '<p style="font-size:13px;padding:8px;color:var(--subtext)">Sleep. Eat. Hydrate. Read your race strategy.</p>';
+}
+
+// ── SATURDAY ─────────────────────────────────────────────────
+function saturdayDetail(wk) {
+  let pre = noteHTML('Pre-workout: Full breakfast 90 min before. 3 eggs + oats + banana + coffee. Biggest carb meal of the week.');
+  if (wk <= 3) {
+    let runDist = wk===1?'40':wk===2?'45':'50';
+    return pre + sectionLabel(`Zone 2 Run — ${runDist} min`) +
+    runTable([['Zone 2 Run',`${runDist} min continuous`,'Zone 2 — 6:30–7:00/km','Deliberately slower than interval pace. Aerobic base work.']]) +
+    sectionLabel(`HYROX Circuit — 3 Rounds`) +
+    stationTable([
+      ['Sled Push', wk===1?'40m':'50m', '102kg', 'Low drive angle, short steps, do not stand upright'],
+      ['Sled Pull', wk>1?'50m':'—', wk>1?'102kg':'—', 'Hand-over-hand, use legs, grip firm'],
+      ['Rowing', wk===1?'400m':'500m', 'Race pace', '70% legs / 30% arms, 22–24 spm'],
+      ['Burpee Broad Jumps', wk===1?'40m':'60m', 'Bodyweight', 'Set pace from rep 1 — slow and steady'],
+      ['Wall Balls', wk===1?'30 reps':'35 reps', '6kg ball', 'Break at 15+15 — practice your strategy'],
+      ['Farmers Carry', wk===1?'100m':'150m', '2×24kg', 'Grip swap at halfway, tall posture'],
+    ]) +
+    noteHTML('Rest 3–4 min between rounds. Record round times.') +
+    recoveryHTML('Sauna (20 min, 170–190°F) → Cool shower (3 min) → Hot Tub (15 min) → Fairlife shake immediately. Lunch within 45 min.');
+  }
+  if (wk <= 5) {
+    return pre + sectionLabel(`Zone 2 Run — ${wk===4?'45':wk===5?'50':'50'} min + Full 3-Round HYROX Circuit`) +
+    runTable([['Zone 2 Run',`${wk===4?'45':wk===5?50:50} min`,'Zone 2 — 6:30–7:00/km','All 6 stations in circuit after run']]) +
+    stationTable([
+      ['Run between stations','400m between each','Zone 3','Shorter than race — conditioning focus'],
+      ['SkiErg','300m','Race pace','Even rhythm, hinge from hips'],
+      ['Sled Push','50m','102kg','Low and powerful'],
+      ['Row','400m','Race pace','Strong leg drive'],
+      ['Wall Balls','30 reps','6kg','Break at 15+15'],
+      ['Burpee Broad Jumps','40m','BW','Steady rhythm'],
+      ['Farmers Carry','150m','2×24kg','Grip swap every 50m'],
+    ]) + recoveryHTML('Sauna (20 min) → Cool shower (3 min) → Hot Tub (15 min) → Fairlife shake.');
+  }
+  if (wk === 6) {
+    return pre + noteHTML('De-load Saturday: 35 min easy Zone 2 only + 1 circuit round at 60%.') +
+    runTable([['Easy Zone 2 Run','35 min','Zone 2','Completely easy. Resist urge to push.']]) +
+    stationTable([
+      ['Sled Push','30m','Light load','Technique only'],
+      ['Row','300m','Zone 3','Controlled'],
+      ['Wall Balls','20 reps','6kg','Easy rhythm'],
+      ['Burpee BJ','20m','BW','Slow and steady'],
+    ]) + recoveryHTML('Sauna (15 min only) → Hot Tub (10 min). Shorter de-load version.');
+  }
+  // Wks 7–9: Full simulation
+  if (wk <= 9) {
+    let simNum = wk - 6;
+    return pre + alertHTML(`FULL HYROX SIMULATION #${simNum} — All 8 stations. 600m runs between each. Record TOTAL TIME. Target: sub-80 min.`) +
+    stationTable([
+      ['600m Run ×8 (between every station)','600m each','Zone 2–3','START SLOW. You have 8 of these.'],
+      ['Station 1: SkiErg','1,000m','Race pace','Even rhythm. Target sub-4:30.'],
+      ['Station 2: Sled Push','50m','102kg','Low drive, short steps'],
+      ['Station 3: Sled Pull','50m','102kg','Hand-over-hand, use legs'],
+      ['Station 4: Burpee Broad Jumps','80m','BW','Pace from rep 1. Slow beats collapse.'],
+      ['Station 5: Rowing','1,000m','Race pace','Target sub-4:00. 22–24 spm.'],
+      ['Station 6: Farmers Carry','200m','2×24kg','Grip swap every 50m'],
+      ['Station 7: Sandbag Lunges','100m','20kg','Rest step at 25m/50m/75m'],
+      ['Station 8: Wall Balls','100 reps','6kg','SETS OF 20. 20 reps / 10s rest ×5. NO unbroken attempts.'],
+    ]) + recoveryHTML('Sauna (20 min) → Cold Plunge (Wk 8+ per protocol) → Hot Tub (15 min) → Fairlife IMMEDIATELY. You earned it.');
+  }
+  if (wk === 10) {
+    return pre + alertHTML('FINAL SIMULATION. Peak fitness. Your best effort. Trust everything you have built.') +
+    stationTable([
+      ['600m Run ×8','600m each','Zone 2–3',''],
+      ['SkiErg','1,000m','Race','Target: better than Week 9'],
+      ['Sled Push','50m','102kg',''],['Sled Pull','50m','102kg',''],
+      ['Burpee BJ','80m','BW','Pace strategy locked in now'],
+      ['Row','1,000m','Race',''],
+      ['Farmers Carry','200m','2×24kg',''],
+      ['Sandbag Lunges','100m','20kg',''],
+      ['Wall Balls','100 reps','6kg','Sets of 20. Execute your strategy.'],
+    ]) + recoveryHTML('Sauna → Cold Plunge → Hot Tub → Fairlife. Peak recovery day.');
+  }
+  if (wk === 11) {
+    return pre + sectionLabel('Taper Saturday: Easy Run + Station Rehearsal') +
+    runTable([['Easy Zone 2 Run','25 min','Zone 2 — 6:30+/km','Legs should feel springy from taper']]) +
+    stationTable([
+      ['Sled Push','4×20m','Light load','Pattern practice — not conditioning'],
+      ['Wall Balls','3×20 reps','6kg','Your race strategy: 20 reps, 10s rest. Lock it in.'],
+      ['Burpee Broad Jumps','2×20m','BW','Race rhythm only'],
+    ]) + recoveryHTML('Sauna (15 min) → Hot Tub (10 min). Taper version.');
+  }
+  // Wk 12
+  return noteHTML('Race Eve: 10 min easy jog + dynamic stretch + 2×20m light sled + 2×10 wall balls. Done in 25 min. Bed by 9pm.') +
+  '<p style="font-size:13px;padding:8px 0;color:var(--subtext)">Come home. Lay out race kit. Eat race-eve dinner. Sleep by 9:00pm.</p>';
+}
+
+// ── SUNDAY ───────────────────────────────────────────────────
+function sundayDetail(wk) {
+  if (wk <= 3) {
+    return noteHTML('Station skills — technique and race conditioning. Not max effort.') +
+    exTable(['Exercise','Sets','Distance/Reps','Load','Cue'],[
+      ['Sled Push','6','20m','Light → moderate','Drive angle: low body, push from back foot, short steps'],
+      ['Sled Pull','6','20m','Light → moderate','Hand-over-hand, pull to hips'],
+      ['Wall Balls','5','20 reps','6kg','Squat DEEP, drive hips, target every rep'],
+      ['Burpee Broad Jumps','4','20m','BW','Slow steady pace — same rep 1 as rep 20'],
+      ['Sandbag Lunges','3','20m','20kg','Controlled knee to floor, drive through front heel'],
+      ['Farmers Carry','4','60m','2×24kg','Race weight — this should feel heavy'],
+      ['Full Mobility','—','15 min','—','Hip flexors, hamstrings, thoracic, ankles'],
+    ], '#E8520A') + recoveryHTML('Sauna (20 min) → Hot Tub (15 min) → Fairlife shake. Meal prep this afternoon.');
+  }
+  if (wk <= 5) {
+    return noteHTML('Race-weight station practice. Full distances.') +
+    exTable(['Exercise','Sets','Distance/Reps','Load','Cue'],[
+      ['Sled Push','4','50m','102kg','Full race distance, race weight'],
+      ['Sled Pull','4','50m','102kg','Full race distance'],
+      ['Wall Balls','4','25 reps','6kg','Practice: 25 reps, 10s rest ×4 = 100 total'],
+      ['Burpee Broad Jumps','3','40m','BW','Half race — find your pace'],
+      ['Sandbag Lunges','3','40m','20kg','Rest step at 20m'],
+      ['Farmers Carry','4','60m','2×24kg','Build to 1 continuous 200m set by Wk 6'],
+    ], '#E8520A') + recoveryHTML('Sauna (20 min) → Hot Tub (15 min) → Fairlife. Meal prep this afternoon.');
+  }
+  if (wk === 6) {
+    return noteHTML('De-load Sunday: 20 min easy walk + full mobility only. No stations.') +
+    '<p style="font-size:13px;padding:8px 0;color:var(--subtext)">Easy walk → 20 min mobility routine → sauna → hot tub → meal prep for Weeks 7–9.</p>' +
+    recoveryHTML('Sauna (15 min) → Hot Tub (10 min).');
+  }
+  if (wk <= 10) {
+    return noteHTML('Phase 3 Sunday: 4 hardest stations at race weight + 30 min Zone 2 run.') +
+    stationTable([
+      ['Sled Push','2 × 50m','102kg','Two full race-length efforts'],
+      ['Wall Balls','2 × 50 reps','6kg','Half race day. Strategy: 20+15+15 or 25+25'],
+      ['Burpee Broad Jumps','2 × 40m','BW','Race rhythm'],
+      ['Sandbag Lunges','2 × 50m','20kg','Rest step at 25m'],
+    ]) + runTable([['Zone 2 Run','30 min','Zone 2 — 6:30–7:00/km','Running on station-fatigued legs. Race conditions.']]) +
+    recoveryHTML('Sauna (20 min) → Cold Plunge 2–3 min (Week 7+) → Hot Tub (15 min) → Fairlife shake.');
+  }
+  if (wk === 11) {
+    return noteHTML('Taper Sunday: 20–30 min walk + mobility. Visualise the race.') +
+    '<p style="font-size:13px;padding:8px 0;color:var(--subtext)">20 min easy walk → 15 min full mobility → visualise every station from start to finish. You are ready.</p>' +
+    recoveryHTML('Sauna (15 min) → Hot Tub (10 min). Relax — you have done everything right.');
+  }
+  // Wk 12 race day
+  return noteHTML('RACE DAY — You are a HYROX athlete. Everything since Week 1 has led here.') +
+  '<div style="background:var(--orange);color:white;border-radius:8px;padding:14px;margin:8px 0;font-weight:700;font-size:15px;text-align:center">🏆 RACE DAY</div>' +
+  exTable(['Timing','Action'],[
+    ['2.5 hrs before','Oats + banana + honey + 2 eggs + coffee. Nothing new.'],
+    ['60 min before','Arrive venue. Collect bib. Walk the course.'],
+    ['30 min before','Dynamic warm-up: leg swings, hip circles, 5 min jog, 5 wall balls.'],
+    ['Runs 1–8','START RUN 1 SLOWER THAN FEELS RIGHT. Protect all 8 runs.'],
+    ['SkiErg','Even rhythm. 2×500m sets back to back — you know this.'],
+    ['Sled Push/Pull','Low position. Short steps. Drive through.'],
+    ['Burpee BJ','Pace from rep 1. Slow beats collapse at 40m.'],
+    ['Row','Race pace = 10% harder than Wednesday pace. Strong leg drive.'],
+    ['Farmers Carry','Grip swap every 50m. Posture. 200m — you\'ve trained 300m.'],
+    ['Sandbag Lunges','Rest step at 25/50/75m. Forward motion always.'],
+    ['Wall Balls — 100 reps','SETS OF 20. 20 reps / 10s rest × 5. Locked in from training.'],
+    ['Finish line','Every 5am alarm. Every session. Every sauna. Led here. 🔥'],
+  ]);
+}
+
+// ════════════════════════════════════════════════════════════
+// CALENDAR LOGIC
+// ════════════════════════════════════════════════════════════
+// Week 1 starts on a TUESDAY
+// Day order per week: TUE, WED, THU, FRI, SAT, SUN, MON
+// Offsets (days from week's Tuesday): TUE=0, WED=1, THU=2, FRI=3, SAT=4, SUN=5, MON=6
+
+let startDate = null;
+let completed = {};
+
+function getStorageKey() { return 'hyrox_completed'; }
+function saveCompleted() {
+  try { window.storage && window.storage.set(getStorageKey(), JSON.stringify(completed)); } catch(e) {}
+  try { localStorage.setItem(getStorageKey(), JSON.stringify(completed)); } catch(e) {}
+}
+function loadCompleted() {
+  try {
+    const raw = localStorage.getItem(getStorageKey());
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return {};
+}
+
+function dayId(wk, day) { return `w${wk}_${day}`; }
+
+function getDate(wk, day) {
+  if (!startDate) return null;
+  const offsets = { TUE:0, WED:1, THU:2, FRI:3, SAT:4, SUN:5, MON:6 };
+  const weekOffset = (wk - 1) * 7;
+  const d = new Date(startDate);
+  d.setDate(d.getDate() + weekOffset + offsets[day]);
+  return d;
+}
+
+function formatDate(d) {
+  if (!d) return '';
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  return `${days[d.getDay()]} ${months[d.getMonth()]} ${d.getDate()}`;
+}
+
+function isToday(d) {
+  if (!d) return false;
+  const today = new Date();
+  return d.toDateString() === today.toDateString();
+}
+
+function isPast(d) {
+  if (!d) return false;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const dd = new Date(d); dd.setHours(0,0,0,0);
+  return dd < today;
+}
+
+function getRaceDate() {
+  if (!startDate) return null;
+  return getDate(12, 'SAT');
+}
+
+function updateCountdown() {
+  const race = getRaceDate();
+  if (!race) return;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const diff = Math.round((race - today) / (1000*60*60*24));
+  const el = document.getElementById('raceCountdown');
+  if (diff > 0) el.textContent = `Race Day in ${diff} days — ${formatDate(race)}`;
+  else if (diff === 0) el.textContent = `🏆 RACE DAY — GO GET IT!`;
+  else el.textContent = `Race Day was ${formatDate(race)} — HYROX Finisher 🏆`;
+}
+
+function totalSessions() {
+  let count = 0;
+  for (let wk = 1; wk <= 12; wk++) {
+    DAYS.forEach(day => {
+      if (day === 'MON') return; // recovery not counted
+      count++;
+    });
+  }
+  return count;
+}
+
+function completedCount() { return Object.values(completed).filter(Boolean).length; }
+
+function updateStats() {
+  const done = completedCount();
+  const total = totalSessions();
+  const pct = total > 0 ? Math.round(done/total*100) : 0;
+  document.getElementById('statDone').textContent = done;
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statPct').textContent = pct + '%';
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct + '%';
+
+  // Update week label
+  const today = new Date(); today.setHours(0,0,0,0);
+  let currentWeek = 1;
+  for (let wk = 1; wk <= 12; wk++) {
+    const tue = getDate(wk, 'TUE');
+    const mon = getDate(wk, 'MON');
+    if (tue && mon && today >= tue && today <= mon) { currentWeek = wk; break; }
+    if (tue && today >= tue) currentWeek = wk;
+  }
+  document.getElementById('progressLabel').textContent = `Week ${currentWeek} of 12`;
+}
+
+function toggleCheck(wk, day, el) {
+  const id = dayId(wk, day);
+  completed[id] = !completed[id];
+  saveCompleted();
+  const card = document.getElementById('card_' + id);
+  if (completed[id]) {
+    el.classList.add('checked');
+    card.classList.add('done');
+  } else {
+    el.classList.remove('checked');
+    card.classList.remove('done');
+  }
+  updateStats();
+  // Update tab
+  updateTabCompletion(wk);
+}
+
+
+function updateTabCompletion(wk) {
+  const tab = document.querySelector(`.tab[data-wk="${wk}"]`);
+  if (!tab) return;
+  let weekDone = DAYS.filter(d => d !== 'MON').every(d => completed[dayId(wk, d)]);
+  tab.classList.toggle('completed-tab', weekDone);
+}
+
+function switchTab(wk) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`.tab[data-wk="${wk}"]`).classList.add('active');
+  document.querySelectorAll('.week-block').forEach(b => b.classList.add('hidden'));
+  document.getElementById('week_' + wk).classList.remove('hidden');
+}
+
+function scrollToToday() {
+  const today = document.querySelector('.today');
+  if (today) today.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  else {
+    // find current week tab
+    const today2 = new Date(); today2.setHours(0,0,0,0);
+    for (let wk = 1; wk <= 12; wk++) {
+      const tue = getDate(wk, 'TUE');
+      const mon = getDate(wk, 'MON');
+      if (tue && today2 >= tue && mon && today2 <= mon) { switchTab(wk); return; }
+    }
+  }
+}
+
+function getDeloadWeeks() { return [6]; }
+
+function getSessionLabel(wk, day) {
+  if (wk === 12 && day === 'SAT') return '🏆 Race Eve';
+  if (wk === 12 && day === 'SUN') return '🏆 RACE DAY — HYROX Open';
+  if (day === 'MON') return '🛌 Full Recovery Day';
+  if (getDeloadWeeks().includes(wk) && day !== 'SAT' && day !== 'SUN') return DAY_SESSIONS[day] + ' (De-Load)';
+  return DAY_SESSIONS[day];
+}
+
+function getSessionTime(wk, day) {
+  if (wk === 12 && day === 'SUN') return 'Race Time';
+  return DAY_TIMES[day];
+}
+
+function buildCalendar() {
+  const tabs = document.getElementById('tabsContainer');
+  const content = document.getElementById('calendarContent');
+  tabs.innerHTML = '';
+  content.innerHTML = '';
+
+  for (let wk = 1; wk <= 12; wk++) {
+    const phase = getPhase(wk);
+
+    // Tab
+    const tab = document.createElement('div');
+    tab.className = 'tab';
+    tab.dataset.wk = wk;
+    tab.textContent = `Wk ${wk}`;
+    if (getDeloadWeeks().includes(wk)) tab.textContent += ' 🔄';
+    if (wk === 12) tab.textContent = 'Wk 12 🏆';
+    tab.onclick = () => switchTab(wk);
+    updateTabCompletion(wk);
+    tabs.appendChild(tab);
+
+    // Week block
+    const block = document.createElement('div');
+    block.className = 'week-block hidden';
+    block.id = 'week_' + wk;
+
+    // Phase banner (show at start of each phase)
+    if (phase.weeks[0] === wk) {
+      const banner = document.createElement('div');
+      banner.className = 'phase-banner';
+      banner.style.background = phase.color;
+      banner.innerHTML = `${phase.label} <span class="phase-sub">${phase.sub}</span>`;
+      block.appendChild(banner);
+    }
+
+    // Week section
+    const ws = document.createElement('div');
+    ws.className = 'week-section';
+
+    // Week header
+    const wh = document.createElement('div');
+    wh.className = 'week-header';
+    const focusByWeek = {
+      1:'Establish strength patterns. Station mechanics.',
+      2:'Add load. Station work heavier.',
+      3:'Peak Phase 1 loads. Station distances increase.',
+      4:'First tempo run. First 5-round Wednesday.',
+      5:'Extend tempo intervals. Heavier circuits.',
+      6:'DE-LOAD — reduce all volumes 30%.',
+      7:'First full simulation. Baseline your time.',
+      8:'Beat Week 7 time. Heavier peak loads.',
+      9:'Final simulation. Peak fitness.',
+      10:'Peak week. Last big stimulus.',
+      11:'TAPER — Volume drops 40%. Race in 7 days.',
+      12:'RACE WEEK — Nothing new. Trust your training.',
+    };
+    const tue = getDate(wk, 'TUE');
+    const mon = getDate(wk, 'MON');
+    const dateRange = tue && mon ? `${formatDate(tue)} – ${formatDate(mon)}` : '';
+    wh.innerHTML = `WEEK ${wk}${getDeloadWeeks().includes(wk)?'<span class="deload-badge">DE-LOAD</span>':''} <span style="font-size:11px;font-weight:400;opacity:0.7;margin-left:6px">${dateRange}</span><div class="week-focus">${focusByWeek[wk]||''}</div>`;
+    ws.appendChild(wh);
+
+    // Days
+    DAYS.forEach(day => {
+      const d = getDate(wk, day);
+      const id = dayId(wk, day);
+      const isDone = !!completed[id];
+      const todayFlag = isToday(d);
+      const isRest = day === 'MON';
+      const isRaceDay = wk === 12 && day === 'SUN';
+
+      const card = document.createElement('div');
+      card.className = `day-card${isDone ? ' done' : ''}${todayFlag ? ' today' : ''}${isRest ? ' rest' : ''}`;
+      card.id = 'card_' + id;
+
+      const dayColor = DAY_COLORS[day];
+      const sessionLabel = getSessionLabel(wk, day);
+      const sessionTime = getSessionTime(wk, day);
+
+      // Build workout HTML
+      const workoutHTML = getSessionDetail(wk, day);
+      const scheduleHTML = getDaySchedule(wk, day);
+
+      card.innerHTML = `
+        <div class="day-header">
+          <div class="day-check${isDone ? ' checked' : ''}" id="check_${id}" onclick="toggleCheck(${wk}, '${day}', this)">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M2 7L5.5 10.5L12 4" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="day-info">
+            <div class="day-label">
+              <span class="day-name" style="color:${dayColor}">${day}${isRaceDay ? '<span class="race-badge">RACE DAY</span>' : ''}</span>
+              <span class="day-date">${d ? formatDate(d) : ''}</span>
+              ${todayFlag ? '<span class="today-badge">TODAY</span>' : ''}
+            </div>
+            <div class="session-name">${sessionLabel}</div>
+            <div class="session-time">${sessionTime}</div>
+          </div>
+        </div>
+        <div class="day-tabs">
+          <div class="day-tab active" data-panel="${id}" data-tab="workout" onclick="toggleDayTab(${wk},'${day}',this)">🏋️ Workout</div>
+          <div class="day-tab" data-panel="${id}" data-tab="schedule" onclick="toggleDayTab(${wk},'${day}',this)">📅 Full Day + Meals</div>
+        </div>
+        <div id="workout_panel_${id}" style="display:block">
+          <div class="workout-detail open" id="detail_${id}">${workoutHTML}</div>
+        </div>
+        <div class="schedule-wrap" id="schedule_panel_${id}">${scheduleHTML}</div>
+      `;
+      ws.appendChild(card);
+    });
+
+    block.appendChild(ws);
+    content.appendChild(block);
+  }
+
+  // Activate correct tab
+  const today = new Date(); today.setHours(0,0,0,0);
+  let activeWk = 1;
+  for (let wk = 1; wk <= 12; wk++) {
+    const tue = getDate(wk, 'TUE');
+    if (tue && today >= tue) activeWk = wk;
+  }
+  switchTab(activeWk);
+
+  updateStats();
+  updateCountdown();
+
+  // Auto scroll to today after short delay
+  setTimeout(scrollToToday, 300);
+}
+
+function initCalendar() {
+  const input = document.getElementById('startDateInput').value;
+  if (!input) { alert('Please enter a start date.'); return; }
+  startDate = new Date(input + 'T12:00:00');
+  completed = loadCompleted();
+
+  // Try to load start date from storage too
+  try { localStorage.setItem('hyrox_start', input); } catch(e) {}
+
+  document.getElementById('setupView').classList.add('hidden');
+  document.getElementById('mainView').classList.remove('hidden');
+  buildCalendar();
+}
+
+// On load — check for saved start date
+window.addEventListener('load', () => {
+  // Set default to Feb 21 2026
+  document.getElementById('startDateInput').value = '2026-02-21';
+
+  try {
+    const saved = localStorage.getItem('hyrox_start');
+    if (saved) {
+      document.getElementById('startDateInput').value = saved;
+      startDate = new Date(saved + 'T12:00:00');
+      completed = loadCompleted();
+      document.getElementById('setupView').classList.add('hidden');
+      document.getElementById('mainView').classList.remove('hidden');
+      buildCalendar();
+    }
+  } catch(e) {}
+});
+</script>
+</body>
+</html>
